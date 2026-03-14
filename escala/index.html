@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Escala Pro 2026 - Itapema & Navegantes</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+    
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-analytics-compat.js"></script>
+    
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <div id="loginOverlay">
+        <div class="login-card">
+            <div id="authTitle" class="auth-title">
+                <svg class="svg-icon" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg> 
+                <span>Acesso Restrito</span>
+            </div>
+            <div id="loginError" class="error-msg">Usuário ou senha incorretos.</div>
+            
+            <input type="text" id="userInput" class="login-input" placeholder="Nome de Usuário">
+            <input type="password" id="passInput" class="login-input" placeholder="Senha">
+            
+            <button id="loginBtn" class="login-btn" onclick="attemptAuth()">ENTRAR</button>
+            <a id="toggleAuthBtn" class="toggle-auth" onclick="toggleAuthMode()">Criar uma conta</a>
+        </div>
+    </div>
+
+    <aside>
+        <div class="brand">
+            <svg class="svg-icon" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+            <span>ESCALA 2026</span>
+        </div>
+        <div class="nav-item active" onclick="switchTab('calendar-itapema', this)">
+            <svg class="svg-icon" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg> Escala Itapema
+        </div>
+        <div class="nav-item" onclick="switchTab('calendar-navegantes', this)">
+            <svg class="svg-icon" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg> Escala Navegantes
+        </div>
+        <div class="nav-item" onclick="switchTab('os-generator', this)">
+            <svg class="svg-icon" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg> Gerador de O.S.
+        </div>
+        <div class="nav-item" onclick="switchTab('ocr-tool', this)">
+            <svg class="svg-icon" viewBox="0 0 24 24"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.92-10.44l5.36 5.36"></path></svg> Revisão
+        </div>
+        <div class="nav-item admin-only" onclick="switchTab('settings', this)">
+            <svg class="svg-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg> Configurações
+        </div>
+        <div class="nav-item admin-only" onclick="switchTab('users-manage', this)">
+            <svg class="svg-icon" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg> Usuários
+        </div>
+        <div class="nav-item" onclick="switchTab('stats', this)">
+            <svg class="svg-icon" viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg> Estatísticas
+        </div>
+        <div class="nav-item admin-only" onclick="switchTab('logs', this)">
+            <svg class="svg-icon" viewBox="0 0 24 24"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path><rect x="8" y="2" width="8" height="4" rx="1" ry="1"></rect></svg> Logs do Sistema
+        </div>
+        
+        <div style="flex-grow: 1;"></div>
+        <div id="dbStatus">Conectando DB...</div>
+    </aside>
+
+    <main>
+        <header>
+            <h2 id="monthTitle">Painel de Controle</h2>
+            <div id="calendar-actions" class="header-actions">
+                <select id="monthSelect" onchange="renderSchedules()"></select>
+                <button class="btn btn-img" onclick="exportFile('img')">
+                    <svg class="svg-icon" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg> Imagem
+                </button>
+                <button class="btn btn-primary admin-only" onclick="renderSchedules(true)">
+                    <svg class="svg-icon" viewBox="0 0 24 24"><path d="M16 3h5v5"></path><path d="M4 20L21 3"></path><path d="M21 16v5h-5"></path><path d="M15 15l6 6"></path><path d="M4 4l5 5"></path></svg> Nivelar & Distribuir
+                </button>
+            </div>
+        </header>
+
+        <div id="calendar-itapema" class="view-section active">
+            <div id="captureArea-itapema" class="capture-area">
+                <div id="pdfHeader-itapema" class="print-header">
+                    <h1>Escala de Trabalho - Itapema</h1>
+                </div>
+                <div id="legendContainer-itapema" class="legend-container"></div>
+                <div class="calendar-grid">
+                    <div class="weekday-label">Dom</div><div class="weekday-label">Seg</div><div class="weekday-label">Ter</div>
+                    <div class="weekday-label">Qua</div><div class="weekday-label">Qui</div><div class="weekday-label">Sex</div>
+                    <div class="weekday-label">Sáb</div>
+                </div>
+                <div id="calendarBody-itapema" class="calendar-grid"></div>
+            </div>
+        </div>
+
+        <div id="calendar-navegantes" class="view-section">
+            <div id="captureArea-navegantes" class="capture-area">
+                <div id="pdfHeader-navegantes" class="print-header">
+                    <h1>Escala de Trabalho - Navegantes</h1>
+                </div>
+                <div id="legendContainer-navegantes" class="legend-container"></div>
+                <div class="calendar-grid">
+                    <div class="weekday-label">Dom</div><div class="weekday-label">Seg</div><div class="weekday-label">Ter</div>
+                    <div class="weekday-label">Qua</div><div class="weekday-label">Qui</div><div class="weekday-label">Sex</div>
+                    <div class="weekday-label">Sáb</div>
+                </div>
+                <div id="calendarBody-navegantes" class="calendar-grid"></div>
+            </div>
+        </div>
+
+        <div id="os-generator" class="view-section">
+            <div class="tabs-row">
+                <button id="btn-os-nova" class="btn btn-outline active" onclick="switchOsTab('nova')">Nova O.S.</button>
+                <button id="btn-os-hist" class="btn btn-outline" onclick="switchOsTab('historico')">Histórico de O.S.</button>
+            </div>
+            <div id="os-tab-nova">
+                <div class="glass-card">
+                    <h3>Gerar Nova Ordem de Serviço</h3>
+                    <div class="os-grid">
+                        <div class="os-field"><label>Nome do Cliente *</label><input type="text" id="os-nome" placeholder="Obrigatório"></div>
+                        <div class="os-field"><label>Contato</label><input type="text" id="os-contato"></div>
+                        <div class="os-field"><label>Número</label><input type="text" id="os-numero"></div>
+                        <div class="os-field"><label>Endereço *</label><input type="text" id="os-endereco" placeholder="Obrigatório"></div>
+                        <div class="os-field"><label>Ponto de Referência</label><input type="text" id="os-ref"></div>
+                        <div class="os-field"><label>CTO + Porta</label><input type="text" id="os-cto"></div>
+                        <div class="os-field"><label>Sinal da ONU</label><input type="text" id="os-sinal"></div>
+                        <div class="os-field"><label>Horário da Queda</label><input type="text" id="os-horario"></div>
+                        <div class="os-field"><label>Tipo de Problema</label><input type="text" id="os-problema"></div>
+                        <div class="os-field"><label>Data de Agendamento</label><input type="date"></div>
+                        <div class="os-field"><label>Período</label><input type="text" id="os-periodo" placeholder="Manhã, Tarde..."></div>
+                        <div class="os-field"><label>MÉDIA</label><input type="text" id="os-média"></div>
+                        <div class="os-field"><label>Nome do Técnico</label><input type="text" id="os-tecnico"></div>
+                        <div class="os-field full-width"><label>Descrição Complementar</label><textarea id="os-desc" rows="3"></textarea></div>
+                    </div>
+                    <div class="btn-group">
+                        <button class="btn btn-primary" onclick="generateOS()">Gerar O.S.</button>
+                        <button class="btn btn-outline" onclick="clearOSForm()">Limpar Campos</button>
+                    </div>
+                </div>
+                <div id="generated-os-container" class="output-grid">
+                    <div class="glass-card">
+                        <div class="card-header"><h4>Formato Padrão</h4><button class="btn btn-primary btn-sm" onclick="copyTextOS('os-output-standard', this)">Copiar</button></div>
+                        <pre id="os-output-standard" class="code-box"></pre>
+                    </div>
+                    <div class="glass-card">
+                        <div class="card-header"><h4>Formato Slack</h4><button class="btn btn-primary btn-sm" onclick="copyTextOS('os-output-slack', this)">Copiar</button></div>
+                        <pre id="os-output-slack" class="code-box"></pre>
+                    </div>
+                </div>
+            </div>
+            <div id="os-tab-historico" style="display:none;">
+                <div class="glass-card">
+                    <div class="card-header">
+                        <h3>Histórico de O.S. <span id="os-history-count" class="badge-count">0</span></h3>
+                        <button class="btn btn-danger btn-sm" onclick="clearMyOsHistory()">Limpar Meu Histórico</button>
+                    </div>
+                    <div class="table-scroll">
+                        <table>
+                            <thead>
+                                <tr><th>DATA</th><th>AUTOR</th><th>CLIENTE</th><th>ENDEREÇO</th><th>CTO</th><th>PROBLEMA</th><th>TÉCNICO</th><th class="admin-only">AÇÕES</th></tr>
+                            </thead>
+                            <tbody id="os-history-table"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="ocr-tool" class="view-section">
+            <div class="glass-card ocr-panel">
+                <h2>Extrator de Dados</h2>
+                <textarea id="inputDadosOcr" rows="6" placeholder="Cole o texto ou suba um arquivo..."></textarea>
+                <div class="ocr-actions">
+                    <button class="btn btn-primary" onclick="processarTextoOcr()">Processar Texto</button>
+                    <button class="btn btn-outline" onclick="document.getElementById('inputHtmlOcr').click()">HTML</button>
+                    <button class="btn btn-outline" onclick="document.getElementById('inputImagemOcr').click()">Foto</button>
+                    <button id="btnExportarOcr" class="btn btn-success" style="display:none" onclick="exportarExcelOcr()">Excel</button>
+                    <span id="statusOcr"></span>
+                </div>
+                <input type="file" id="inputHtmlOcr" accept=".html,.htm" style="display:none" onchange="processarArquivoHtml(event)">
+                <input type="file" id="inputImagemOcr" accept="image/*" style="display:none" onchange="processarImagemOcr(event)">
+                <div id="resultadoAreaOcr" style="display:none" class="table-scroll">
+                    <table>
+                        <thead><tr><th>Circuito</th><th>Plano</th><th>Sinal</th><th>Protocolo</th><th>Código</th></tr></thead>
+                        <tbody id="corpoTabelaOcr"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div id="users-manage" class="view-section admin-only">
+            <div class="glass-card">
+                <h3>Gerenciar Usuários</h3>
+                <div id="custom-users-list"></div>
+                <div class="add-user-form">
+                    <input type="text" id="new-user-name" placeholder="Usuário">
+                    <input type="text" id="new-user-pass" placeholder="Senha">
+                    <button class="btn btn-primary" onclick="addCustomUser()">Salvar</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="settings" class="view-section admin-only">
+             <div class="settings-grid">
+                <div class="glass-card full-width">
+                    <h3>Domingos</h3>
+                    <label class="switch-label"><input type="checkbox" id="enableSundayItapemaCheck"> Itapema</label>
+                    <label class="switch-label"><input type="checkbox" id="enableSundayNavCheck"> Navegantes</label>
+                </div>
+                <div class="glass-card"><h3>Equipe A (Ita)</h3><div id="teamA-list"></div><button class="btn btn-sm" onclick="addMember('teamA')">+ Add</button></div>
+                <div class="glass-card"><h3>Equipe B (Ita)</h3><div id="teamB-list"></div><button class="btn btn-sm" onclick="addMember('teamB')">+ Add</button></div>
+                </div>
+        </div>
+
+        <div id="stats" class="view-section">
+            <div class="glass-card">
+                <h3>Estatísticas Itapema</h3>
+                <div id="statsContainerItapema" class="table-scroll"></div>
+                <h3>Estatísticas Navegantes</h3>
+                <div id="statsContainerNavegantes" class="table-scroll"></div>
+            </div>
+        </div>
+
+        <div id="logs" class="view-section admin-only">
+            <div class="glass-card">
+                <h3>Logs do Sistema</h3>
+                <div class="table-scroll">
+                    <table>
+                        <thead><tr><th>Data</th><th>Ação</th><th>IP</th><th>Detalhes</th></tr></thead>
+                        <tbody id="logsTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script src="script.js"></script>
+</body>
+</html>
